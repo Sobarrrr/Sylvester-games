@@ -1,0 +1,185 @@
+/* Three looks for the game, loaded after style.css. The look is chosen by data-look on <html>.
+   Everything is type, colour and plain CSS shapes: no image files. */
+
+/* The short lock against double taps should not flicker on every card. */
+[data-look] .choice button:disabled { opacity: 1; }
+
+/* ===== 1. Playing card: red table, white card, sips as the card value ===== */
+[data-look="karte"] {
+  --night: #a81229; --panel: #7c0a1d; --text: #fff; --quiet: #ffd3d8; --accent: #fff; --ink: #1a1214;
+  --display: "Abril Fatface", Georgia, serif;
+}
+[data-look="karte"] body { font-family: "Figtree", system-ui, sans-serif; }
+[data-look="karte"] h1 { font-family: var(--display); font-weight: 400; font-size: 46px; letter-spacing: 0; }
+[data-look="karte"] .item button { background: #a81229; }
+[data-look="karte"] input.bad { border-color: #fff; }
+[data-look="karte"] .error { color: #fff; }
+[data-look="karte"] button { border-radius: 12px; }
+[data-look="karte"] .question { --suit: "\2660\FE0E"; --kind: #1a1214; }
+[data-look="karte"] .task { --suit: "\2663\FE0E"; --kind: #1a1214; }
+[data-look="karte"] .rule { --suit: "\2666\FE0E"; --kind: #c4122f; }
+[data-look="karte"] .dare { --suit: "\2665\FE0E"; --kind: #c4122f; }
+[data-look="karte"] .duel { --suit: "\2660\FE0E\A\2665\FE0E"; --kind: #c4122f; }
+[data-look="karte"] .group { --suit: "\2663\FE0E\A\2666\FE0E"; --kind: #1a1214; }
+[data-look="karte"] .special { --suit: "\2605\FE0E"; --kind: #c4122f; }
+[data-look="karte"] :is(.card, .center) {
+  position: relative;
+  background: #fff;
+  color: var(--ink);
+  border-radius: 20px;
+  box-shadow: 0 4px 0 #ecd9dc, 0 8px 0 #d1b1b6, 0 12px 0 #7c0a1d;
+  margin-bottom: 12px;
+}
+[data-look="karte"] .card { padding: 70px 30px 60px; text-align: center; align-items: center; gap: 14px; animation-name: deal-karte; }
+[data-look="karte"] .card::before, [data-look="karte"] .card::after {
+  content: attr(data-sips) "\A" var(--suit);
+  white-space: pre;
+  position: absolute;
+  top: 16px; left: 18px;
+  font: 400 40px/0.95 var(--display);
+  color: var(--kind);
+  text-align: center;
+}
+[data-look="karte"] .card::after { inset: auto 18px 16px auto; transform: rotate(180deg); }
+[data-look="karte"] .card h1 { font-size: 50px; text-transform: none; color: var(--kind); max-width: 100%; }
+[data-look="karte"] .card .text { font-size: 25px; font-weight: 500; text-wrap: balance; }
+[data-look="karte"] .card .label { position: absolute; top: 24px; left: 70px; right: 70px; }
+[data-look="karte"] .card .cost { font-size: 18px; max-width: 72%; text-wrap: balance; }
+[data-look="karte"] .count button { background: #a81229; color: #fff; }
+[data-look="karte"] .count output { font: 400 120px/1 var(--display); color: #a81229; }
+[data-look="karte"] .award:first-child strong { font: 400 40px/1.1 var(--display); color: #a81229; }
+@keyframes deal-karte { from { transform: translate(60%, -30%) rotate(18deg); opacity: 0; } }
+
+/* ===== 2. Firework packaging: the whole screen in the card colour, rays, price burst ===== */
+[data-look="boeller"] {
+  --night: #e3122d; --ray: #f02a40; --panel: #fff; --text: #fff; --quiet: #fff; --accent: #ffd500; --ink: #17110d;
+  --burst: #ffd500; --front: #fff;
+  --display: "Dela Gothic One", Impact, sans-serif;
+}
+[data-look="boeller"]:has(.card.question) { --night: #1746d1; --ray: #2255e6; }
+[data-look="boeller"]:has(.card.task) { --night: #ffd000; --ray: #ffdc38; --front: #17110d; --burst: #e3122d; --burst-ink: #fff; }
+[data-look="boeller"]:has(.card.rule) { --night: #6a1fb0; --ray: #7a2cc4; }
+[data-look="boeller"]:has(.card.duel) { --night: #ff7a1a; --ray: #ff8d38; --front: #17110d; --burst: #fff; }
+[data-look="boeller"]:has(.card.group) { --night: #007d74; --ray: #078c82; }
+[data-look="boeller"]:has(.card.special) { --night: #ff9ec4; --ray: #ffb0d0; --front: #17110d; --burst: #e3122d; --burst-ink: #fff; }
+[data-look="boeller"] body { font-family: "Figtree", system-ui, sans-serif; color: var(--front); overflow-x: clip; }
+[data-look="boeller"] body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background: repeating-conic-gradient(from 4deg at 50% 38%, var(--ray) 0 8deg, var(--night) 0 16deg);
+}
+[data-look="boeller"] h1 { font-family: var(--display); font-weight: 400; font-size: 38px; line-height: 1.08; letter-spacing: 0; }
+[data-look="boeller"] :is(button, input, .item, .award) { color: var(--ink); border-radius: 10px; }
+[data-look="boeller"] .link { color: var(--front); font-weight: 700; }
+[data-look="boeller"] :is(.item, .award) .quiet { color: #5b4e46; }
+[data-look="boeller"] .switch b, [data-look="boeller"] .switch[aria-checked="true"] b { color: var(--ink); }
+[data-look="boeller"] .item button { background: var(--accent); }
+[data-look="boeller"] .error { color: #fff; font-weight: 700; }
+[data-look="boeller"] input.bad { border-color: var(--ink); background: #ffd500; }
+[data-look="boeller"] .card {
+  position: relative;
+  background: none;
+  color: var(--front);
+  padding: 12px 6px;
+  justify-content: flex-end;
+  animation-name: deal-boeller;
+}
+[data-look="boeller"] .card::before {
+  content: attr(data-sips);
+  position: absolute;
+  top: 0; right: 0;
+  width: 128px; height: 128px;
+  display: grid; place-items: center;
+  font: 400 62px/1 var(--display);
+  color: var(--burst-ink, var(--ink));
+  background: var(--burst);
+  clip-path: polygon(50% 0, 58% 14%, 69% 4%, 72% 20%, 85% 15%, 82% 30%, 97% 31%, 88% 43%, 100% 50%, 88% 57%, 97% 69%, 82% 70%, 85% 85%, 72% 80%, 69% 96%, 58% 86%, 50% 100%, 42% 86%, 31% 96%, 28% 80%, 15% 85%, 18% 70%, 3% 69%, 12% 57%, 0 50%, 12% 43%, 3% 31%, 18% 30%, 15% 15%, 28% 20%, 31% 4%, 42% 14%);
+  transform: rotate(10deg);
+}
+[data-look="boeller"] .card .label { font: 400 19px/1.2 var(--display); margin-bottom: auto; max-width: calc(100% - 140px); padding-top: 14px; }
+[data-look="boeller"] .card h1 { font-size: 46px; padding-top: 72px; }
+[data-look="boeller"] .card .text { font-size: 28px; font-weight: 700; }
+[data-look="boeller"] .choice .main { background: var(--ink); color: #fff; }
+[data-look="boeller"] .count output { font: 400 112px/1 var(--display); }
+[data-look="boeller"] .award:first-child strong { font: 400 32px/1.1 var(--display); }
+[data-look="boeller"] :is(th, td) { border-color: #ffffff66; }
+@keyframes deal-boeller { from { transform: scale(0.7); opacity: 0; } }
+
+/* ===== 3. Dance floor: black room, lit floor tiles in the card colour ===== */
+[data-look="tanz"] {
+  --night: #0c0b0d; --panel: #2a272c; --text: #fff; --quiet: #c9c3cc; --accent: #ff4fa3; --ink: #0c0b0d; --kind: #ff4fa3;
+  --display: "Unbounded", "Arial Black", sans-serif;
+}
+[data-look="tanz"]:has(.card.question) { --accent: #35c8ff; }
+[data-look="tanz"]:has(.card.task) { --accent: #ffc21a; }
+[data-look="tanz"]:has(.card.rule) { --accent: #b98aff; }
+[data-look="tanz"]:has(.card.dare) { --accent: #ff4a5f; }
+[data-look="tanz"]:has(.card.duel) { --accent: #ff8a2b; }
+[data-look="tanz"]:has(.card.group) { --accent: #2fe39b; }
+[data-look="tanz"]:has(.card.special) { --accent: #fff27a; }
+[data-look="tanz"] body { font-family: "Figtree", system-ui, sans-serif; }
+/* Each layer lights one 44px tile per repeat; different repeats make it look random. */
+[data-look="tanz"] body::before {
+  --t: 90deg, transparent 0;
+  --c1: var(--accent);
+  --c2: color-mix(in srgb, var(--accent) 55%, #0c0b0d);
+  --c3: color-mix(in srgb, var(--accent) 26%, #0c0b0d);
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background:
+    conic-gradient(from 270deg at 44px 44px, var(--c1) var(--t)) 0 0 / 240px 336px,
+    conic-gradient(from 270deg at 44px 44px, var(--c2) var(--t)) 96px 48px / 192px 240px,
+    conic-gradient(from 270deg at 44px 44px, var(--c2) var(--t)) 48px 192px / 336px 144px,
+    conic-gradient(from 270deg at 44px 44px, var(--c3) var(--t)) 144px 0 / 144px 192px,
+    conic-gradient(from 270deg at 44px 44px, var(--c3) var(--t)) 0 96px / 96px 144px,
+    conic-gradient(from 270deg at 44px 44px, #211e23 var(--t)) 0 0 / 48px 48px;
+}
+[data-look="tanz"] h1 { font-family: var(--display); font-weight: 800; font-size: 32px; line-height: 1.12; letter-spacing: -0.03em; }
+[data-look="tanz"] main { background: linear-gradient(#0c0b0dcc 0 0); }
+[data-look="tanz"] main:has(.card) { background: none; }
+[data-look="tanz"] button { border-radius: 6px; }
+[data-look="tanz"] .link { background: #0c0b0d; color: #fff; padding-inline: 12px; }
+[data-look="tanz"] .count button { border-radius: 6px; }
+[data-look="tanz"] .count output { font: 800 88px/1 var(--display); color: var(--accent); }
+[data-look="tanz"] .item button { background: #4a4450; }
+[data-look="tanz"] :is(input, .item, .award) { border-radius: 6px; }
+[data-look="tanz"] .card {
+  background: #0c0b0d;
+  color: #fff;
+  border-radius: 6px;
+  margin-block: 20px;
+  flex: 1;
+  animation-name: deal-tanz;
+}
+[data-look="tanz"] .card .label { color: var(--accent); font-size: 19px; }
+[data-look="tanz"] .card h1 { font-size: 36px; text-transform: none; color: var(--accent); }
+[data-look="tanz"] .card .text { font-size: 27px; font-weight: 600; }
+[data-look="tanz"] .award:first-child strong { font: 800 27px/1.15 var(--display); }
+@keyframes deal-tanz { from { transform: scaleY(0.05); } }
+
+@media (max-height: 700px) {
+  [data-look="karte"] .card { padding-block: 60px 50px; }
+  [data-look="karte"] .card h1 { font-size: 40px; }
+  [data-look="karte"] .card .text { font-size: 22px; }
+  [data-look="boeller"] .card::before { width: 100px; height: 100px; font-size: 48px; }
+  [data-look="boeller"] .card h1 { font-size: 36px; padding-top: 50px; }
+  [data-look="boeller"] .card .text { font-size: 23px; }
+  [data-look="tanz"] .card { margin-block: 8px; }
+  [data-look="tanz"] .card .text { font-size: 23px; }
+}
+@media (max-height: 620px) {
+  [data-look] main { padding: 10px 12px; gap: 8px; }
+  [data-look] .rules { font-size: 14px; padding-block: 6px; }
+  [data-look] .card { gap: 8px; }
+  [data-look] .card .text { font-size: 19px; }
+  [data-look] .card .cost { font-size: 16px; }
+  [data-look="karte"] .card { padding: 48px 26px 44px; }
+  [data-look="karte"] .card::before, [data-look="karte"] .card::after { font-size: 30px; }
+  [data-look="karte"] .card h1, [data-look="boeller"] .card h1 { font-size: 32px; }
+  [data-look="tanz"] .card h1 { font-size: 28px; }
+  [data-look] .choice button { min-height: 58px; font-size: 18px; }
+}

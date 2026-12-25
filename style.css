@@ -1,0 +1,194 @@
+/* The look of a playing card: red table, white card, the sips as the card value. */
+@font-face { font-family: "Abril Fatface"; src: url(fonts/abril-fatface.woff2) format("woff2"); }
+@font-face { font-family: "Figtree"; font-weight: 500; src: url(fonts/figtree-500.woff2) format("woff2"); }
+@font-face { font-family: "Figtree"; font-weight: 700; src: url(fonts/figtree-700.woff2) format("woff2"); }
+
+:root {
+  color-scheme: dark;
+  --table: #a81229;
+  --panel: #7c0a1d;
+  --text: #fff;
+  --quiet: #ffd3d8;
+  --accent: #fff;
+  --ink: #1a1214;
+  --red: #c4122f;
+  --display: "Abril Fatface", Georgia, serif;
+}
+* { box-sizing: border-box; min-width: 0; }
+html, body { height: 100%; overflow-x: clip; } /* the dealt card flies in from outside */
+body {
+  margin: 0;
+  background: var(--table);
+  color: var(--text);
+  font: 500 17px/1.45 "Figtree", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+main {
+  max-width: 520px;
+  min-height: 100vh;
+  min-height: 100dvh;
+  margin: 0 auto;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+h1 { margin: 0; font: 400 46px/1.05 var(--display); overflow-wrap: anywhere; }
+h2 { margin: 8px 0 0; font-size: 21px; }
+p { margin: 0; }
+.quiet { color: var(--quiet); }
+.grow { flex: 1; }
+.center { display: flex; flex-direction: column; justify-content: center; gap: 32px; }
+
+button, input { font: inherit; color: inherit; }
+button {
+  min-height: 48px;
+  padding: 10px 16px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--panel);
+  font-weight: 700;
+  cursor: pointer;
+}
+button:active { transform: scale(0.97); }
+button:disabled { opacity: 0.45; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+.main { min-height: 64px; background: var(--accent); color: var(--ink); font-size: 20px; }
+.link { background: none; color: var(--quiet); font-weight: 500; padding: 10px 4px; }
+.row { display: flex; gap: 12px; justify-content: space-between; align-items: center; }
+
+.count { display: flex; align-items: center; justify-content: center; gap: 20px; }
+.count button { width: 72px; height: 72px; font-size: 34px; padding: 0; background: var(--table); color: #fff; }
+.count output { font: 400 120px/1 var(--display); color: var(--table); min-width: 1.2em; text-align: center; }
+.switch { width: 100%; display: flex; justify-content: space-between; align-items: center; text-align: left; padding: 14px 18px; }
+.switch b { color: var(--quiet); }
+.switch[aria-checked="true"] b { color: var(--accent); }
+
+.names { display: grid; gap: 10px; }
+input {
+  width: 100%;
+  min-height: 52px;
+  padding: 0 16px;
+  border: 2px solid transparent;
+  border-radius: 12px;
+  background: var(--panel);
+}
+input.bad { border-color: #fff; }
+.error { font-weight: 700; min-height: 1.45em; }
+
+/* Card: each kind has its suit, shown in two corners under the number of sips */
+.card, .center {
+  position: relative;
+  background: #fff;
+  color: var(--ink);
+  border-radius: 20px;
+  box-shadow: 0 4px 0 #ecd9dc, 0 8px 0 #d1b1b6, 0 12px 0 var(--panel);
+  margin-bottom: 12px;
+}
+.card {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 14px;
+  padding: 70px 30px 60px;
+  text-align: center;
+  animation: deal 0.25s ease-out;
+}
+.card::before, .card::after {
+  content: attr(data-sips) "\A" var(--suit);
+  white-space: pre;
+  position: absolute;
+  top: 16px;
+  left: 18px;
+  font: 400 40px/0.95 var(--display);
+  color: var(--kind);
+}
+.card::after { inset: auto 18px 16px auto; transform: rotate(180deg); }
+.card .label { position: absolute; top: 24px; left: 70px; right: 70px; font-weight: 700; }
+.card h1 { font-size: 50px; color: var(--kind); max-width: 100%; }
+.card .text { font-size: 25px; line-height: 1.25; max-width: 100%; overflow-wrap: break-word; text-wrap: balance; }
+.card .cost { font-size: 18px; max-width: 72%; text-wrap: balance; }
+/* \FE0E keeps phones from showing the suits as emoji. */
+.question { --kind: var(--ink); --suit: "\2660\FE0E"; }
+.task { --kind: var(--ink); --suit: "\2663\FE0E"; }
+.rule { --kind: var(--red); --suit: "\2666\FE0E"; }
+.dare { --kind: var(--red); --suit: "\2665\FE0E"; }
+.duel { --kind: var(--red); --suit: "\2660\FE0E\A\2665\FE0E"; }
+.group { --kind: var(--ink); --suit: "\2663\FE0E\A\2666\FE0E"; }
+.special { --kind: var(--red); --suit: "\2605\FE0E"; }
+@keyframes deal { from { transform: translate(60%, -30%) rotate(18deg); opacity: 0; } }
+
+.choice { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.choice button { min-height: 84px; font-size: 21px; }
+/* The short lock against double taps should not flicker on every card. */
+.choice button:disabled { opacity: 1; }
+.rules { width: 100%; text-align: left; font-weight: 500; display: flex; justify-content: space-between; gap: 12px; }
+
+.rules b { flex: none; }
+.rules span { overflow-wrap: anywhere; }
+
+.people { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.people button { min-height: 64px; overflow-wrap: anywhere; }
+.people button[aria-pressed="true"] { background: var(--accent); color: var(--ink); }
+.list { display: grid; gap: 12px; }
+.item { background: var(--panel); border-radius: 16px; padding: 14px 16px; display: grid; gap: 10px; }
+.item .row > div { overflow-wrap: anywhere; }
+.item button { background: var(--table); flex: none; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+
+.awards { display: grid; gap: 10px; }
+.award { background: var(--panel); border-radius: 18px; padding: 14px 18px; }
+.award strong { display: block; font-size: 23px; line-height: 1.2; overflow-wrap: anywhere; }
+.award:first-child { background: var(--accent); color: var(--ink); }
+.award:first-child strong { font: 400 40px/1.1 var(--display); color: var(--table); }
+.award:first-child .quiet { color: inherit; }
+table { width: 100%; border-collapse: collapse; font-size: 15px; }
+th, td { padding: 9px 4px; text-align: right; border-bottom: 1px solid var(--panel); }
+th { color: var(--quiet); font-weight: 500; font-size: 13px; }
+th:first-child, td:first-child { text-align: left; overflow-wrap: anywhere; }
+td:first-child { font-weight: 700; }
+
+#toast {
+  position: fixed;
+  left: 50%;
+  top: 14px;
+  transform: translateX(-50%);
+  max-width: 90vw;
+  padding: 10px 18px;
+  border-radius: 999px;
+  background: var(--text);
+  color: var(--ink);
+  font-weight: 700;
+  text-align: center;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s;
+}
+#toast.show { opacity: 1; }
+
+@media (max-width: 360px) {
+  .count { gap: 8px; }
+  table { font-size: 14px; }
+  th { font-size: 12px; }
+  th, td { padding-inline: 2px; }
+}
+@media (max-height: 700px) {
+  .card { padding-block: 60px 50px; }
+  .card h1 { font-size: 40px; }
+  .card .text { font-size: 22px; }
+}
+@media (max-height: 620px) {
+  main { padding: 10px 12px; gap: 8px; }
+  .rules { font-size: 14px; padding-block: 6px; }
+  .card { gap: 8px; padding: 48px 26px 44px; }
+  .card::before, .card::after { font-size: 30px; }
+  .card h1 { font-size: 32px; }
+  .card .text { font-size: 19px; }
+  .card .cost { font-size: 16px; }
+  .choice button { min-height: 58px; font-size: 18px; }
+  .count output { font-size: 88px; }
+}
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
