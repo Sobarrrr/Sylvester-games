@@ -1,9 +1,9 @@
 "use strict";
 
-const SAVE_KEY = "schluckspiel.v1";
+const SAVE_KEY = "schluckspiel.v1"; // old name, kept so that saved games still load
 const MIN_PLAYERS = 2;
 const MAX_PLAYERS = 20;
-const DARES_PER_DECK = 8; // each deck gets a random selection of the dares, spread out evenly
+const CARDS_PER_DARE = 7; // one dare for this many other cards, spread out evenly
 const KIND_LABEL = {
   question: "Frage", task: "Aufgabe", rule: "Regel", dare: "Mutprobe",
   duel: "Duell", group: "Alle zusammen", special: "Besondere Karte",
@@ -90,7 +90,8 @@ function newDeck() {
   }
   if (!setup.dares) return deck;
   // One dare per section of the deck, never near its edges, so dares stay well apart.
-  const dares = shuffle(CARDS.filter(c => c.kind === "dare")).slice(0, DARES_PER_DECK);
+  const dares = shuffle(CARDS.filter(c => c.kind === "dare"))
+    .slice(0, Math.max(1, Math.round(deck.length / CARDS_PER_DARE)));
   const section = deck.length / dares.length;
   for (let i = dares.length - 1; i >= 0; i--) {
     const offset = randomInt(2, Math.max(2, Math.floor(section) - 2));
@@ -104,7 +105,7 @@ function startGame() {
     players: setup.names.map(name => ({
       name, sips: 0, tasks: 0, questions: 0, dares: 0, slips: 0, bought: 0, picked: 0,
     })),
-    deck: newDeck(), queue: [], rules: [], resetIn: null,
+    deck: newDeck(), queue: [], rules: [], resetIn: null, lastResetSingle: false,
     midnightDone: new Date().getHours() < 12, // the card only appears if the game started before midnight
     card: null, screen: "card", picks: [], finished: false,
   };
@@ -114,13 +115,16 @@ function startGame() {
   render();
 }
 
-function nextPlayer() {
+// Takes the next player from the queue, or the next one that matches the filter.
+// Returns undefined if nobody left in this round matches.
+function nextPlayer(matches = () => true) {
   const last = game.card?.a;
   if (!game.queue.length) {
     game.queue = shuffle(game.players.map((_, i) => i));
     if (game.queue[0] === last) game.queue.push(game.queue.shift());
   }
-  return game.queue.shift();
+  const k = game.queue.findIndex(matches);
+  return k < 0 ? undefined : game.queue.splice(k, 1)[0];
 }
 
 // The second player: whoever was picked least so far, random on a tie.
@@ -131,6 +135,34 @@ function pickPartner(a) {
   game.players[b].picked++;
   return b;
 }
+
+// Players with a rule of their own. A rule for the whole group belongs to nobody.
+const ruleOwners = () => [...new Set(game.rules.filter(r => cardById.get(r.id).ruleFor !== "all").map(r => r.a))];
+
+// Half of the resets free only one person. The next reset after that frees everyone,
+// so no rule can last forever.
+function pickReset() {
+  const owners = ruleOwners();
+  const cards = frees => CARDS.filter(c => c.when === "reset" && c.frees === frees);
+  let options = cards("all");
+  if (!game.lastResetSingle && owners.length && Math.random() < 0.5) {
+    // Choosing a person only makes sense if there is a choice.
+    const single = owners.length > 1 ? [...cards("self"), ...cards("pick")] : cards("self");
+    const ownerIsUp = !game.queue.length || game.queue.some(i => owners.includes(i));
+    options = ownerIsUp ? single : single.filter(c => c.frees === "pick");
+    if (!options.length) options = cards("all");
+  }
+  return shuffle(options)[0]?.id;
+}
+
+function endRules(isEnded, single) {
+  game.rules = game.rules.filter(r => !isEnded(r));
+  game.lastResetSingle = single && game.rules.length > 0;
+  game.resetIn = game.rules.length ? randomInt(4, 7) : null;
+}
+// Rules from other card kinds (such as an invented group rule) cost 1 sip per slip.
+const slipSips = r => (cardById.get(r.id).kind === "rule" ? cardById.get(r.id).sips : 1);
+const freePerson = i => endRules(r => r.a === i && cardById.get(r.id).ruleFor !== "all", true);
 
 function nextCard() {
   game.screen = "card";
@@ -143,15 +175,18 @@ function nextCard() {
     id = CARDS.find(c => c.when === "midnight")?.id;
   }
   if (!id && game.resetIn !== null && game.resetIn <= 0) {
-    id = CARDS.find(c => c.when === "reset")?.id;
+    id = pickReset();
   }
   if (!id) id = game.deck.shift();
   if (!id) { game.screen = "score"; game.finished = true; return; }
 
   const card = cardById.get(id);
-  const a = nextPlayer();
+  const owners = ruleOwners();
+  const a = nextPlayer(card.frees === "self" ? i => owners.includes(i) : undefined);
   game.card = { id, a, b: card.text.includes("{B}") ? pickPartner(a) : null };
-  if (card.when === "reset") { game.rules = []; game.resetIn = null; }
+  if (card.frees === "all") endRules(() => true, false);
+  if (card.frees === "self") freePerson(a);
+  if (card.frees === "pick") endRules(() => false, true); // the person is chosen afterwards
 }
 
 // Adds sips. A drinking partner drinks along.
@@ -168,7 +203,8 @@ function drink(entries) {
 
 function addRule(card, a, extra = {}) {
   game.rules.push({ id: card.id, a, ...extra });
-  if (game.resetIn === null) game.resetIn = randomInt(8, 12);
+  // A new rule lasts at least a few cards, even if a reset was about to come.
+  game.resetIn = game.resetIn === null ? randomInt(8, 12) : Math.max(game.resetIn, 4);
 }
 
 function done() {
@@ -176,14 +212,14 @@ function done() {
   const player = game.players[game.card.a];
   if (card.kind === "question") player.questions++;
   else if (card.kind === "dare") player.dares++;
-  else player.tasks++;
+  else if (card.kind !== "rule") player.tasks++; // rules are mandatory, so they earn nothing
 
-  if (card.ask || card.give || card.ruleFor === "partner") {
+  if (card.ask || card.give || card.ruleFor === "partner" || card.frees === "pick") {
     game.screen = "people";
     game.picks = game.players.map(() => 0);
     return;
   }
-  if (card.rule) addRule(card, game.card.a);
+  if (card.rule) addRule(card, game.card.a, game.card.b === null ? {} : { b: game.card.b });
   nextCard();
 }
 
@@ -199,15 +235,17 @@ function finishPeople() {
   const card = cardById.get(game.card.id);
   if (card.ruleFor === "partner") {
     addRule(card, game.card.a, { partner: game.picks.indexOf(1) });
+  } else if (card.frees === "pick") {
+    freePerson(game.picks.indexOf(1));
   } else {
     drink(game.picks.map((n, i) => [i, card.give ? n : n * card.sips]).filter(([, n]) => n));
   }
   nextCard();
 }
 
-function slip(i) {
+function slip(i, sips) {
   game.players[i].slips++;
-  drink([[i, 1]]);
+  drink([[i, sips]]);
 }
 
 // ---------- Screens ----------
@@ -255,7 +293,7 @@ function startScreen() {
     render();
   };
   return [
-    el("h1", {}, "Schluckspiel"),
+    el("h1", {}, "Picolo"),
     el("div", { class: "grow center" },
       el("h2", { style: "text-align:center" }, "Wie viele spielen mit?"),
       el("div", { class: "count" },
@@ -312,14 +350,21 @@ function ruleText(r) {
   const card = cardById.get(r.id);
   if (r.partner !== undefined) return `${game.players[r.partner].name} trinkt mit ${game.players[r.a].name}`;
   if (card.ruleFor === "all") return `Alle: Regel von ${game.players[r.a].name}`;
-  return `${game.players[r.a].name}: ${card.rule}`;
+  return `${game.players[r.a].name}: ${ruleName(r)}`;
+}
+// {B} is the second player of the rule, if it has one.
+function ruleName(r) {
+  return cardById.get(r.id).rule.replaceAll("{B}", () => game.players[r.b].name);
 }
 
 function cardScreen() {
   const card = cardById.get(game.card.id);
   const { a, b } = game.card;
-  const cost = `${card.both ? "Oder trinkt beide" : "Oder trink"} ${sipWord(card.sips)}.`;
-  const buttons = [
+  const cost = card.ask === "named"
+    ? `Wer genannt wird, trinkt ${sipWord(card.sips)}. Oder trink selbst ${sipWord(card.sips)}.`
+    : card.kind === "rule" ? `Jeder Patzer kostet ${sipWord(card.sips)}.`
+    : `${card.both ? "Oder trinkt beide" : "Oder trink"} ${sipWord(card.sips)}.`;
+  const buttons = card.kind === "rule" ? [button("Verstanden", () => act(done), "main")] : [
     button("Geschafft", () => act(done), "main"),
     button(card.both ? `Beide ${sipWord(card.sips)}` : sipWord(card.sips), () => act(buyOut)),
   ];
@@ -347,6 +392,7 @@ function peopleScreen() {
   const card = cardById.get(game.card.id);
   const { a, b } = game.card;
   const partner = card.ruleFor === "partner";
+  const pickOne = partner || card.frees === "pick" || card.ask === "named";
   const total = game.picks.reduce((s, n) => s + n, 0);
   let title = "Wer hat getrunken?";
   let hint = `Alle antippen, die getrunken haben. Das macht je ${sipWord(card.sips)}.`;
@@ -362,14 +408,24 @@ function peopleScreen() {
     hint = `${game.players[a].name} sucht eine Person aus.`;
     people = other(a);
   }
+  if (card.ask === "named") {
+    title = "Wer wurde genannt?";
+    hint = `Diese Person trinkt ${sipWord(card.sips)}.`;
+    people = other(a);
+  }
+  if (card.frees === "pick") {
+    title = "Wer wird befreit?";
+    hint = "Alle Regeln dieser Person sind dann vorbei.";
+    people = ruleOwners();
+  }
   const tap = i => {
-    if (partner) game.picks = game.picks.map((_, k) => (k === i ? 1 : 0));
+    if (pickOne) game.picks = game.picks.map((_, k) => (k === i ? 1 : 0));
     else if (card.give) { if (total < card.give) game.picks[i]++; }
     else game.picks[i] = game.picks[i] ? 0 : 1;
     save();
     render();
   };
-  const ready = partner ? total === 1 : card.give ? total === card.give : true;
+  const ready = pickOne ? total === 1 : card.give ? total === card.give : true;
   return [
     el("h1", {}, title),
     el("p", { class: "quiet" }, hint),
@@ -377,7 +433,7 @@ function peopleScreen() {
       button(card.give && game.picks[i] ? `${game.players[i].name} +${game.picks[i]}` : game.players[i].name,
         () => tap(i), "", { "aria-pressed": String(game.picks[i] > 0) }))),
     el("div", { class: "grow" }),
-    button(!ready || partner || total ? "Nächste Karte" : "Niemand, nächste Karte",
+    button(!ready || pickOne || total ? "Nächste Karte" : "Niemand, nächste Karte",
       () => act(finishPeople), "main", { disabled: !ready }),
     button("Zurück zur Karte", undo, "link"),
   ];
@@ -385,10 +441,10 @@ function peopleScreen() {
 
 function rulesScreen() {
   const slipped = history.length && JSON.parse(history[history.length - 1]).screen === "rules";
-  const plus = (i, label) => button(label, () => act(() => slip(i)));
+  const plus = (i, r, label = "") => button(`${label}+${slipSips(r)}`, () => act(() => slip(i, slipSips(r))));
   return [
     el("h1", {}, "Wer hat gepatzt?"),
-    el("p", { class: "quiet" }, "Jeder Patzer kostet 1 Schluck."),
+    el("p", { class: "quiet" }, "Auf dem Knopf steht, wie viele Schlucke ein Patzer kostet."),
     el("div", { class: "list" }, game.rules.map(r => {
       const card = cardById.get(r.id);
       if (r.partner !== undefined) {
@@ -396,11 +452,11 @@ function rulesScreen() {
       }
       if (card.ruleFor === "all") {
         return el("div", { class: "item" }, el("div", {}, ruleText(r)),
-          el("div", { class: "chips" }, game.players.map((p, i) => plus(i, `${p.name} +1`))));
+          el("div", { class: "chips" }, game.players.map((p, i) => plus(i, r, `${p.name} `))));
       }
       return el("div", { class: "item" }, el("div", { class: "row" },
-        el("div", {}, el("b", {}, game.players[r.a].name), el("br"), el("span", { class: "quiet" }, card.rule)),
-        plus(r.a, "+1")));
+        el("div", {}, el("b", {}, game.players[r.a].name), el("br"), el("span", { class: "quiet" }, ruleName(r))),
+        plus(r.a, r)));
     })),
     el("div", { class: "grow" }),
     button("Zurück zur Karte", () => show("card"), "main"),

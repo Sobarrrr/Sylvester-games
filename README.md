@@ -1,4 +1,4 @@
-# Schluckspiel
+# Picolo
 
 A New Year's Eve party game for one shared phone. It is a plain web page with no build step: open `index.html` in a browser.
 

@@ -123,6 +123,7 @@ input.bad { border-color: #fff; }
 
 .choice { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .choice button { min-height: 84px; font-size: 21px; }
+.choice button:only-child { grid-column: 1 / -1; }
 /* The short lock against double taps should not flicker on every card. */
 .choice button:disabled { opacity: 1; }
 .rules { width: 100%; text-align: left; font-weight: 500; display: flex; justify-content: space-between; gap: 12px; }
