@@ -80,7 +80,8 @@ function undo() {
 
 // ---------- Game rules ----------
 function newDeck() {
-  const cards = shuffle(CARDS.filter(c => !c.when && c.kind !== "dare"));
+  const cards = shuffle(CARDS.filter(c => !c.when && c.kind !== "dare"
+    && (setup.count > 2 || !c.text.includes("{C}"))));
   // Avoid two cards of the same kind in a row where possible.
   const deck = [];
   while (cards.length) {
@@ -127,9 +128,9 @@ function nextPlayer(matches = () => true) {
   return k < 0 ? undefined : game.queue.splice(k, 1)[0];
 }
 
-// The second player: whoever was picked least so far, random on a tie.
-function pickPartner(a) {
-  const people = shuffle(other(a));
+// A second or third player: whoever was picked least so far, random on a tie.
+function pickPartner(a, taken = null) {
+  const people = shuffle(other(a)).filter(i => i !== taken);
   const least = Math.min(...people.map(i => game.players[i].picked));
   const b = people.find(i => game.players[i].picked === least);
   game.players[b].picked++;
@@ -183,7 +184,9 @@ function nextCard() {
   const card = cardById.get(id);
   const owners = ruleOwners();
   const a = nextPlayer(card.frees === "self" ? i => owners.includes(i) : undefined);
-  game.card = { id, a, b: card.text.includes("{B}") ? pickPartner(a) : null };
+  const b = card.text.includes("{B}") ? pickPartner(a) : null;
+  const c = card.text.includes("{C}") ? pickPartner(a, b) : null;
+  game.card = { id, a, b, c };
   if (card.frees === "all") endRules(() => true, false);
   if (card.frees === "self") freePerson(a);
   if (card.frees === "pick") endRules(() => false, true); // the person is chosen afterwards
@@ -357,9 +360,16 @@ function ruleName(r) {
   return cardById.get(r.id).rule.replaceAll("{B}", () => game.players[r.b].name);
 }
 
+// Puts the names into the card text.
+function cardText({ id, b, c }) {
+  return cardById.get(id).text
+    .replaceAll("{B}", () => game.players[b].name)
+    .replaceAll("{C}", () => game.players[c].name);
+}
+
 function cardScreen() {
   const card = cardById.get(game.card.id);
-  const { a, b } = game.card;
+  const { a } = game.card;
   const cost = card.ask === "named"
     ? `Wer genannt wird, trinkt ${sipWord(card.sips)}. Oder trink selbst ${sipWord(card.sips)}.`
     : card.kind === "rule" ? `Jeder Patzer kostet ${sipWord(card.sips)}.`
@@ -379,7 +389,7 @@ function cardScreen() {
     el("section", { class: `card ${card.kind}`, "data-sips": card.sips },
       el("p", { class: "label" }, card.title || KIND_LABEL[card.kind]),
       el("h1", {}, `${game.players[a].name},`),
-      el("p", { class: "text" }, b === null ? card.text : card.text.replaceAll("{B}", () => game.players[b].name)),
+      el("p", { class: "text" }, cardText(game.card)),
       el("p", { class: "cost" }, cost)),
     el("div", { class: "choice" }, buttons),
     el("div", { class: "row" },
@@ -390,7 +400,7 @@ function cardScreen() {
 
 function peopleScreen() {
   const card = cardById.get(game.card.id);
-  const { a, b } = game.card;
+  const { a, b, c } = game.card;
   const partner = card.ruleFor === "partner";
   const pickOne = partner || card.frees === "pick" || card.ask === "named";
   const total = game.picks.reduce((s, n) => s + n, 0);
@@ -411,7 +421,7 @@ function peopleScreen() {
   if (card.ask === "named") {
     title = "Wer wurde genannt?";
     hint = `Diese Person trinkt ${sipWord(card.sips)}.`;
-    people = other(a);
+    people = card.text.includes("{C}") ? [b, c] : other(a);
   }
   if (card.frees === "pick") {
     title = "Wer wird befreit?";

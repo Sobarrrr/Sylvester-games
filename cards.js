@@ -1,7 +1,8 @@
 // All cards of the game. Edit this file to change, remove or add cards.
 // The card texts are in German because the players read them.
 //
-// text:   shown after the player's name. {B} becomes a second, random player.
+// text:   shown after the player's name. {B} becomes a second, random player, {C} a third one.
+//         Cards with {C} are left out when only two people play.
 // sips:   the price for buying your way out. Cards of the kind "rule" have no way out:
 //         there it is the price for each time the player breaks the rule.
 // Optional:
@@ -10,7 +11,8 @@
 //   ruleFor: "all"  the rule applies to the whole group
 //   ruleFor: "partner"  the app asks for a player who always drinks along
 //   ask: "drank"    the app asks afterwards who drank
-//   ask: "named"    the answer is another player: the app asks who was named, and that player drinks
+//   ask: "named"    the answer is another player: the app asks who was named, and that player drinks.
+//                   With {B} and {C} in the text, only those two can be named.
 //   give: 3         this many sips are handed out afterwards
 //   when: "reset" / "midnight"  not drawn at random, appears at the right moment
 //   frees: "all" / "self" / "pick"  whose rules a reset card ends; with "pick" the app asks
@@ -46,6 +48,16 @@ const CARDS = [
   { id: "Q28", kind: "question", sips: 2, text: "was war dein erster Eindruck von der Person links neben dir?" },
   { id: "Q29", kind: "question", sips: 3, text: "welches Gerücht über dich stimmt wirklich?" },
   { id: "Q30", kind: "question", sips: 2, text: "was willst du nächstes Jahr endlich tun?" },
+  { id: "Q31", kind: "question", sips: 2, ask: "named", text: "wer überlebt länger allein im Wald: {B} oder {C}?" },
+  { id: "Q32", kind: "question", sips: 2, ask: "named", text: "mit wem würdest du eher zusammenziehen: {B} oder {C}?" },
+  { id: "Q33", kind: "question", sips: 2, ask: "named", text: "wer hat den besseren Musikgeschmack: {B} oder {C}?" },
+  { id: "Q34", kind: "question", sips: 2, ask: "named", text: "wer verschickt nach Mitternacht die peinlicheren Nachrichten: {B} oder {C}?" },
+  { id: "Q35", kind: "question", sips: 2, ask: "named", text: "wer hilft dir eher, ein Sofa in den fünften Stock zu tragen: {B} oder {C}?" },
+  { id: "Q36", kind: "question", sips: 2, ask: "named", text: "wer kann ein Geheimnis besser behalten: {B} oder {C}?" },
+  { id: "Q37", kind: "question", sips: 2, ask: "named", text: "wer ist morgen schlimmer verkatert: {B} oder {C}?" },
+  { id: "Q38", kind: "question", sips: 2, ask: "named", text: "wer flirtet besser: {B} oder {C}?" },
+  { id: "Q39", kind: "question", sips: 2, ask: "named", text: "wer steigt eher ins falsche Flugzeug: {B} oder {C}?" },
+  { id: "Q40", kind: "question", sips: 2, ask: "named", text: "wem würdest du eher ein gebrauchtes Auto abkaufen: {B} oder {C}?" },
 
   // Tasks
   { id: "T1", kind: "task", sips: 2, text: "mach 5 Liegestütze." },
@@ -192,6 +204,26 @@ const CARDS = [
   { id: "G28", kind: "group", sips: 2, ask: "drank", text: "nenn einen Monat. Alle, die darin Geburtstag haben, trinken." },
   { id: "G29", kind: "group", sips: 2, ask: "drank", text: "mach die Augen zu, dreh dich und zeig auf jemanden. Diese Person trinkt." },
   { id: "G30", kind: "group", sips: 1, ask: "drank", text: "stoß mit allen an. Alle trinken." },
+  { id: "G31", kind: "group", sips: 2, ask: "drank", text: "lies vor: Lieber Silvester auf der Berghütte oder am Strand? Alle stimmen gleichzeitig ab. Die Minderheit trinkt, bei Gleichstand alle." },
+  { id: "G32", kind: "group", sips: 2, ask: "drank", text: "lies vor: Lieber nie wieder Pizza oder nie wieder Schokolade? Alle stimmen gleichzeitig ab. Die Minderheit trinkt, bei Gleichstand alle." },
+  { id: "G33", kind: "group", sips: 2, ask: "drank", text: "lies vor: Lieber einen Monat ohne Handy oder ohne warmes Wasser? Alle stimmen gleichzeitig ab. Die Minderheit trinkt, bei Gleichstand alle." },
+  { id: "G34", kind: "group", sips: 2, ask: "drank", text: "lies vor: Lieber immer alles sagen, was du denkst, oder nie wieder sprechen? Alle stimmen gleichzeitig ab. Die Minderheit trinkt, bei Gleichstand alle." },
+  { id: "G35", kind: "group", sips: 2, ask: "drank", text: "lies vor: Lieber immer 20 Minuten zu spät oder immer 2 Stunden zu früh? Alle stimmen gleichzeitig ab. Die Minderheit trinkt, bei Gleichstand alle." },
+  { id: "G36", kind: "group", sips: 2, ask: "drank", text: "lies vor: Lieber die Zukunft kennen oder die Vergangenheit ändern? Alle stimmen gleichzeitig ab. Die Minderheit trinkt, bei Gleichstand alle." },
+  { id: "G37", kind: "group", sips: 2, ask: "drank", text: "lies vor: Lieber liest deine Mutter deine Chats oder dein Chef deinen Suchverlauf? Alle stimmen gleichzeitig ab. Die Minderheit trinkt, bei Gleichstand alle." },
+  { id: "G38", kind: "group", sips: 2, ask: "drank", text: "lies vor: Lieber ein Jahr lang jeden Tag Raclette oder ein Jahr ohne Käse? Alle stimmen gleichzeitig ab. Die Minderheit trinkt, bei Gleichstand alle." },
+  { id: "G39", kind: "group", sips: 2, ask: "drank", text: "lies vor: Lieber das ganze Jahr Weihnachtsmusik oder gar keine Musik? Alle stimmen gleichzeitig ab. Die Minderheit trinkt, bei Gleichstand alle." },
+  { id: "G40", kind: "group", sips: 2, ask: "drank", text: "lies vor: Lieber beim ersten Kuss niesen oder beim ersten Date rülpsen? Alle stimmen gleichzeitig ab. Die Minderheit trinkt, bei Gleichstand alle." },
+  { id: "G41", kind: "group", sips: 1, ask: "drank", text: "lies vor: Alle trinken, die dieses Jahr einen Geburtstag vergessen haben." },
+  { id: "G42", kind: "group", sips: 1, ask: "drank", text: "lies vor: Alle trinken, die schon mal im Zug oder Bus ihre Haltestelle verschlafen haben." },
+  { id: "G43", kind: "group", sips: 1, ask: "drank", text: "lies vor: Alle trinken, die schon mal eine Nachricht an die falsche Person geschickt haben." },
+  { id: "G44", kind: "group", sips: 1, ask: "drank", text: "lies vor: Alle trinken, die ihren Vorsatz vom letzten Silvester nicht gehalten haben." },
+  { id: "G45", kind: "group", sips: 1, ask: "drank", text: "lies vor: Alle trinken, die heute schon mit dem Handy auf dem Klo saßen." },
+  { id: "G46", kind: "group", sips: 1, ask: "drank", text: "lies vor: Alle trinken, die an Silvester schon mal vor Mitternacht eingeschlafen sind." },
+  { id: "G47", kind: "group", sips: 1, ask: "drank", text: "lies vor: Alle trinken, die schon mal eine Ausrede erfunden haben, um jemanden von hier nicht zu treffen." },
+  { id: "G48", kind: "group", sips: 1, ask: "drank", text: "lies vor: Alle trinken, die schon mal ein Geschenk weiterverschenkt haben." },
+  { id: "G49", kind: "group", sips: 1, ask: "drank", text: "lies vor: Alle trinken, die dieses Jahr das Profil von einem oder einer Ex angeschaut haben." },
+  { id: "G50", kind: "group", sips: 1, ask: "drank", text: "lies vor: Alle trinken, die schon mal jemanden aus dieser Runde geküsst haben." },
 
   // Special cards
   { id: "S1", kind: "special", sips: 2, when: "reset", frees: "all", title: "Reset für alle!", text: "alle Regeln sind vorbei. Sprich einen Toast aus." },
